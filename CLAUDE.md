@@ -625,6 +625,7 @@ Every PR bumps `package.json`'s version: patch for fixes, docs and internal work
 - `/bot-reset` — Factory reset with archive DM + command unregistration
 - Auto-deletion on guild leave via `guildDelete.ts`, after `confirmGuildLeft` (`utils/offboarding/guildLeaveCheck.ts`) returns `left`:
   - The event alone isn't proof, and neither is one "Unknown Guild" reply. Both `GET /guilds/:id` and the bot's own server list (`GET /users/@me/guilds`) must say the bot is out.
-  - Any other answer keeps the data and asks again after each of `GUILD_LEAVE_RECHECK_DELAYS` (1 min to 24 h). If Discord never confirms, the handler logs an error that asks for manual cleanup.
+  - While Discord can't say, the data stays and the bot asks again after each of `GUILD_LEAVE_RECHECK_DELAYS` (1 min to 24 h). If Discord never confirms, `logError` asks for manual cleanup (it also reaches the error webhook).
+  - "Still a member" must hold for a second check, 1 minute later. The checks then end, the data stays, and the handler logs a warning.
   - Waiting checks live in memory. If the bot restarts first, that server's data stays, as it does when the bot is removed while offline.
-  - Never look a server up with `client.guilds.fetch` for this: it caches a server without channels or roles, which `/bot-health` would read as proof that they were deleted.
+  - Don't look a server up with `client.guilds.fetch` for this: it caches a server without channels, and a later re-invite then emits `guildAvailable` instead of `guildCreate`.

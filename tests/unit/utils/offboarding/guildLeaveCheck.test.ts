@@ -43,11 +43,20 @@ describe('checkGuildMembership', () => {
   test('left: the lookup says Unknown Guild and the bot has no server from that id on', async () => {
     const { rest, calls } = left([]);
     expect(await checkGuildMembership(GUILD, rest)).toBe('left');
-    expect(calls).toEqual([`/guilds/${GUILD}`, `/users/@me/guilds?after=${LOWER}&limit=1`]);
+    expect(calls).toEqual([`/guilds/${GUILD}`, `/users/@me/guilds?after=${LOWER}&limit=200`]);
   });
 
-  test("left: the next server in the bot's list has a higher id", async () => {
+  test("left: the bot's list only holds servers with a higher id", async () => {
     expect(await checkGuildMembership(GUILD, left([{ id: HIGHER }]).rest)).toBe('left');
+  });
+
+  test('ids are compared as whole numbers: no lost digits, and any length', async () => {
+    const { rest, calls } = left([]);
+    await checkGuildMembership('1234567890123456789', rest);
+    expect(calls[1]).toBe('/users/@me/guilds?after=1234567890123456788&limit=200');
+
+    const shorterId = '99999999999999999';
+    expect(await checkGuildMembership(shorterId, left([{ id: LOWER }]).rest)).toBe('left');
   });
 
   test('left: Missing Access counts like Unknown Guild when the list agrees', async () => {
@@ -62,6 +71,7 @@ describe('checkGuildMembership', () => {
 
   test('member: Unknown Guild is overruled when the list still holds the server', async () => {
     expect(await checkGuildMembership(GUILD, left([{ id: GUILD }]).rest)).toBe('member');
+    expect(await checkGuildMembership(GUILD, left([{ id: HIGHER }, { id: GUILD }]).rest)).toBe('member');
   });
 
   test.each([
@@ -80,7 +90,7 @@ describe('checkGuildMembership', () => {
     ['fails', new Error('Service Unavailable')],
     ['says Missing Access', apiError(50001)],
     ['is not a list', { message: 'maintenance' }],
-    ['ignores the starting id', [{ id: LOWER }]],
+    ['ignores the starting id', [{ id: HIGHER }, { id: LOWER }]],
     ['holds an entry without an id', [{}]],
   ])('unknown: the lookup says Unknown Guild but the list %s', async (_name, list) => {
     expect(await checkGuildMembership(GUILD, left(list).rest)).toBe('unknown');
@@ -104,6 +114,10 @@ describe('confirmGuildLeft', () => {
     };
   }
   const [first, second] = GUILD_LEAVE_RECHECK_DELAYS;
+
+  test('asks again after 1 min, 10 min, 1 h, 6 h and 24 h', () => {
+    expect([...GUILD_LEAVE_RECHECK_DELAYS]).toEqual([60_000, 600_000, 3_600_000, 21_600_000, 86_400_000]);
+  });
 
   test('a confirmed leave is returned at once, without waiting', async () => {
     const s = script('left');
@@ -135,6 +149,24 @@ describe('confirmGuildLeft', () => {
     expect(await confirmGuildLeft(GUILD, s.deps)).toBe('unknown');
     expect(s.waits).toEqual([...GUILD_LEAVE_RECHECK_DELAYS]);
     expect(s.checks()).toBe(GUILD_LEAVE_RECHECK_DELAYS.length + 1);
+  });
+
+  test('an older check that steps aside leaves the newer one to finish', async () => {
+    const wake: Array<() => void> = [];
+    let answer: GuildMembership = 'unknown';
+    const deps = {
+      checkMembership: async () => answer,
+      wait: () => new Promise<void>(resolve => wake.push(resolve)),
+    };
+
+    const older = confirmGuildLeft(GUILD, deps);
+    const newer = confirmGuildLeft(GUILD, deps);
+    await Bun.sleep(0);
+    answer = 'left';
+    wake[0]();
+    expect(await older).toBe('superseded');
+    wake[1]();
+    expect(await newer).toBe('left');
   });
 
   test('a newer leave event for the same server takes over from one that is waiting', async () => {

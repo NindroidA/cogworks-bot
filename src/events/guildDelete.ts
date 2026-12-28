@@ -9,7 +9,7 @@
 import type { Client, Guild } from 'discord.js';
 import { AppDataSource } from '../typeorm';
 import { BotStatus } from '../typeorm/entities/status';
-import { enhancedLogger, LogCategory } from '../utils';
+import { ErrorCategory, ErrorSeverity, enhancedLogger, LogCategory, logError } from '../utils';
 import { notifyGuildLeave } from '../utils/api/guildWebhook';
 import { deleteAllGuildData } from '../utils/database/guildQueries';
 import { invalidateBaitCaches } from '../utils/offboarding/guildCaches';
@@ -105,21 +105,22 @@ export default {
   },
 };
 
-/** Nothing was deleted: say why, and what is left to do. */
+/** Nothing was deleted: say why, and what is left to do. A superseded check has nothing to add. */
 function logDataKept(guild: Guild, outcome: Exclude<GuildLeaveOutcome, 'left'>): void {
-  const metadata = { guildId: guild.id };
   if (outcome === 'member') {
     enhancedLogger.warn(
       `Kept all data for guild ${guild.name}: a leave event came in, but Discord says the bot is still a member`,
       LogCategory.GUILD_LIFECYCLE,
-      metadata,
+      { guildId: guild.id },
     );
   } else if (outcome === 'unknown') {
-    enhancedLogger.error(
-      `Kept all data for guild ${guild.name}: Discord never confirmed that the bot left. If it did, manual cleanup is required`,
-      undefined,
-      LogCategory.GUILD_LIFECYCLE,
-      metadata,
-    );
+    // logError also reaches the error webhook: the container's own logs are gone after the next deploy.
+    logError({
+      category: ErrorCategory.EXTERNAL_API,
+      severity: ErrorSeverity.HIGH,
+      message: `Kept all data for guild ${guild.name}: Discord never confirmed that the bot left. If it did, manual cleanup is required`,
+      error: undefined,
+      context: { guildId: guild.id },
+    });
   }
 }

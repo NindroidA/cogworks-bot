@@ -1463,7 +1463,9 @@ Use this to reduce database size over time.
 
 ### Data Deletion
 
-When the bot leaves your server, **ALL server data is automatically deleted** — every entity across every system. This is GDPR-compliant and ensures no data remains after bot removal.
+When the bot leaves your server, **ALL server data is automatically deleted** — every entity across every system, in line with GDPR.
+
+Because this can't be undone, the bot first confirms with Discord that it is no longer in your server. That normally takes seconds. If Discord can't confirm it, the bot keeps asking for a little over a day. After that, the bot owner has to finish the cleanup. If you're not sure your data is gone, contact the bot owner.
 
 ### Data Privacy
 

@@ -18,7 +18,8 @@ A safety check before the bot deletes a server's data.
   version it uses today doesn't). The bot now deletes only once Discord
   confirms, in two separate lookups, that it is no longer in the server. If
   Discord can't say, the bot keeps the data and asks again for a little over
-  a day. Removing the bot still deletes your data automatically.
+  a day. After that, the bot's owner has to finish the cleanup. Removing the
+  bot still deletes your data automatically, normally within seconds.
 
 ## [3.17.3] - 2026-10-26
 

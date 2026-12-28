@@ -35,21 +35,20 @@ const NOT_IN_GUILD_CODES = new Set<unknown>([10004, 50001]);
 
 /** Whether the bot's own server list holds the server. Null when the reply can't tell. */
 async function isInOwnGuildList(rest: GuildLookupRest, guildId: string): Promise<boolean | null> {
-  // The list is sorted by id, so the first server after `guildId - 1` is this one, if it's there.
+  // Start the page right before this server, so it's on it if the bot is a member.
   const after = (BigInt(guildId) - 1n).toString();
-  const query = new URLSearchParams({ after, limit: '1' });
+  const query = new URLSearchParams({ after, limit: '200' });
   const guilds = (await rest.get(Routes.userGuilds(), { query })) as RESTGetAPICurrentUserGuildsResult;
   if (!Array.isArray(guilds)) return null;
-  if (guilds.length === 0) return false;
-  if (guilds[0].id === guildId) return true;
+  if (guilds.some(guild => guild.id === guildId)) return true;
   // A lower id means Discord didn't apply `after`, so the server could still be on another page.
-  return BigInt(guilds[0].id) > BigInt(guildId) ? false : null;
+  return guilds.every(guild => BigInt(guild.id) > BigInt(guildId)) ? false : null;
 }
 
 /**
  * Ask Discord once whether the bot is in the server. Uses raw REST on purpose:
- * `client.guilds.fetch` would cache a server without its channels and roles, and
- * /bot-health reads a missing cache entry as proof that the object was deleted.
+ * `client.guilds.fetch` would put a server without channels in the cache, and a later
+ * re-invite would then emit `guildAvailable` instead of `guildCreate`.
  */
 export async function checkGuildMembership(guildId: string, rest?: GuildLookupRest): Promise<GuildMembership> {
   try {
