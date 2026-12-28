@@ -418,7 +418,7 @@ src/
 │   ├── messageDelete.ts    # Thin wrapper: bait handleMessageDelete + cleanMessageRefs
 │   ├── roleDelete.ts       # Thin wrapper: cleanRoleRefs
 │   ├── threadDelete.ts     # Thin wrapper: cleanThreadRefs
-│   ├── guildDelete.ts      # GDPR: full data purge
+│   ├── guildDelete.ts      # GDPR: full data purge, once Discord confirms the bot left
 │   └── ...
 ├── lang/                   # en/*.json strings, derived Language type, fmt()
 ├── typeorm/
@@ -442,7 +442,7 @@ src/
 │   ├── interactions/       # guardHelper, confirmHelper, modalHelper (standardized patterns)
 │   ├── memory/             # threadHelpers (memory starter-message clamp, archived-thread tag edits)
 │   ├── monitoring/         # enhancedLogger, healthMonitor, healthServer, memoryWatchdog, errorReporter
-│   ├── offboarding/        # archiveCompiler, messageCleanup (for bot-reset)
+│   ├── offboarding/        # archiveCompiler, messageCleanup (for bot-reset), guildLeaveCheck (for guildDelete)
 │   ├── onboarding/         # onboarding flow helpers
 │   ├── reactionRole/       # menu + option persistence helpers
 │   ├── rules/              # rulesCache (invalidateRulesCache lives here — v3.1.6)
@@ -623,4 +623,8 @@ Every PR bumps `package.json`'s version: patch for fixes, docs and internal work
 ### GDPR Compliance
 - `/data-export` — Admin-only data export
 - `/bot-reset` — Factory reset with archive DM + command unregistration
-- Auto-deletion on guild leave via `guildDelete.ts`
+- Auto-deletion on guild leave via `guildDelete.ts`, after `confirmGuildLeft` (`utils/offboarding/guildLeaveCheck.ts`) returns `left`:
+  - The event alone isn't proof, and neither is one "Unknown Guild" reply. Both `GET /guilds/:id` and the bot's own server list (`GET /users/@me/guilds`) must say the bot is out.
+  - Any other answer keeps the data and asks again after each of `GUILD_LEAVE_RECHECK_DELAYS` (1 min to 24 h). If Discord never confirms, the handler logs an error that asks for manual cleanup.
+  - Waiting checks live in memory. If the bot restarts first, that server's data stays, as it does when the bot is removed while offline.
+  - Never look a server up with `client.guilds.fetch` for this: it caches a server without channels or roles, which `/bot-health` would read as proof that they were deleted.

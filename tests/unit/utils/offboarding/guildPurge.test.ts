@@ -14,6 +14,8 @@
  *   transcript threads it could not export. With "Save Data First" it now
  *   deletes only what the archive holds, unchanged: a ticket opened or a
  *   thread updated while the archive was being made is kept (v3.16.10).
+ * - guildDelete purged on the event alone. It now purges only once Discord
+ *   confirms that the bot left (v3.17.5; the check: guildLeaveCheck.test.ts).
  */
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -26,6 +28,7 @@ import { deleteAllGuildData } from '../../../../src/utils/database/guildQueries'
 import { compileGuildArchive, transcriptChannelIds } from '../../../../src/utils/offboarding/archiveCompiler';
 import { invalidateBaitCaches } from '../../../../src/utils/offboarding/guildCaches';
 import { EXPORT_ENTITIES } from '../../../../src/utils/offboarding/guildDataExport';
+import type { GuildLeaveOutcome } from '../../../../src/utils/offboarding/guildLeaveCheck';
 import { cleanupGuildMessages } from '../../../../src/utils/offboarding/messageCleanup';
 import { hasFeatureAccess } from '../../../../src/utils/validation/featurePermission';
 import { type FakeRepo, GUILD, makeChannel, makeClient, makeRepo, patchRepositories } from '../archive/fakeDiscord';
@@ -137,7 +140,8 @@ describe('invalidateBaitCaches', () => {
 });
 
 describe('guildDelete', () => {
-  test('clears the bait caches before and after the purge', async () => {
+  /** Records cache clears, table deletes and the leave webhook, in order. */
+  function setup(outcome: GuildLeaveOutcome) {
     const log: string[] = [];
     repos = new Proxy({} as Record<string, FakeRepo>, {
       get: () => {
@@ -157,10 +161,41 @@ describe('guildDelete', () => {
       guilds: { cache: { size: 0 } },
     } as any;
     const guild = { id: GUILD, name: 'Test Guild', memberCount: 1 } as any;
+    const deps = {
+      confirmGuildLeft: async (id: string) => {
+        log.push(`confirm:${id}`);
+        return outcome;
+      },
+      notifyGuildLeave: async (id: string) => {
+        log.push(`webhook:${id}`);
+      },
+    };
+    return { log, run: () => guildDelete.execute(guild, client, deps) };
+  }
 
-    await guildDelete.execute(guild, client);
+  test('confirmed: purges after the check, with the bait caches cleared before and after', async () => {
+    const { log, run } = setup('left');
+    await run();
+    const caches = [`config:${GUILD}`, `keywords:${GUILD}`];
+    expect(log).toEqual([`confirm:${GUILD}`, ...caches, 'purge', ...caches, `webhook:${GUILD}`]);
+  });
 
-    expect(log).toEqual([`config:${GUILD}`, `keywords:${GUILD}`, 'purge', `config:${GUILD}`, `keywords:${GUILD}`]);
+  test.each(['member', 'unknown', 'superseded'] as const)('%s: deletes nothing and sends no webhook', async outcome => {
+    const { log, run } = setup(outcome);
+    await run();
+    expect(log).toEqual([`confirm:${GUILD}`]);
+  });
+
+  test('a check that throws deletes nothing', async () => {
+    const { log } = setup('left');
+    const guild = { id: GUILD, name: 'Test Guild', memberCount: 1 } as any;
+    await guildDelete.execute(guild, {} as any, {
+      confirmGuildLeft: async () => {
+        throw new Error('boom');
+      },
+      notifyGuildLeave: async () => {},
+    });
+    expect(log).toEqual([]);
   });
 });
 
