@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.4] - 2026-12-27
+
+Security updates to two libraries the bot uses. Nothing changes in how the
+bot works.
+
+### Security
+
+- **mysql2 3.24.5 → 3.25.0.** The bot's database driver. The update fixes how
+  it escapes values on a database that runs with the `NO_BACKSLASH_ESCAPES`
+  setting, which could allow SQL injection
+  ([GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9),
+  high). MySQL doesn't use that setting by default.
+- **ws 8.22.0 → 8.23.4.** A WebSocket library that discord.js depends on. The
+  update fixes a bug that let the other side of a connection use up memory
+  ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
+  high). `bun audit` now finds no known vulnerabilities.
+
 ## [3.17.3] - 2026-10-26
 
 A security update to the library the bot uses to talk to Discord's API

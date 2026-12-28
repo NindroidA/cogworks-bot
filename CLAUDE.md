@@ -307,6 +307,9 @@ src/typeorm/entities/
 └── xp/                   # XPConfig, XPUser, XPRoleReward
 ```
 
+### mysql2 is held at `~3.25.0`
+From 3.26.0 on, mysql2 won't fetch the server's public key over a connection without TLS. A `caching_sha2_password` user (the MySQL 8 default) then can't log in with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. MySQL caches recent logins, so the deploy still looks healthy and the bot loses its database after the next MySQL restart. Before raising the range, choose how the bot logs in (`ssl`, `serverPublicKey` or `allowPublicKeyRetrieval` in the DataSource's `extra`) and test it right after a MySQL restart.
+
 ### Migrations
 In **dev** mode (`RELEASE=dev`), `synchronize: true` auto-syncs. In **prod**, `migrationsRun: true` runs pending migrations.
 ```bash
