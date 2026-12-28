@@ -7,8 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.17.4] - 2026-12-27
 
-Security updates to two libraries the bot uses. Nothing changes in how the
-bot works.
+Updates to three libraries the bot uses, two of them for security. Nothing
+changes in how the bot works.
 
 ### Security
 
@@ -21,6 +21,11 @@ bot works.
   update fixes a bug that let the other side of a connection use up memory
   ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
   high). `bun audit` now finds no known vulnerabilities.
+
+### Changed
+
+- **TypeORM 1.1.1 → 1.1.4.** Bug fixes in the library the bot uses to save and
+  load its data.
 
 ## [3.17.3] - 2026-10-26
 

@@ -307,8 +307,12 @@ src/typeorm/entities/
 └── xp/                   # XPConfig, XPUser, XPRoleReward
 ```
 
-### mysql2 is held at `~3.25.0`
-From 3.26.0 on, mysql2 won't fetch the server's public key over a connection without TLS. A `caching_sha2_password` user (the MySQL 8 default) then can't log in with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. MySQL caches recent logins, so the deploy still looks healthy and the bot loses its database after the next MySQL restart. Before raising the range, choose how the bot logs in (`ssl`, `serverPublicKey` or `allowPublicKeyRetrieval` in the DataSource's `extra`) and test it right after a MySQL restart.
+### Library versions held back
+**mysql2 stays at `~3.25.0`.** From 3.26.0 on, mysql2 won't fetch the server's public key over a connection without TLS. A `caching_sha2_password` user (the MySQL 8 default) then can't log in (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`). MySQL caches recent logins, so the deploy still looks healthy and the bot loses its database after the next MySQL restart. Before raising the range, choose how the bot logs in (`ssl`, `serverPublicKey` or `allowPublicKeyRetrieval` in the DataSource's `extra`) and test it right after a MySQL restart.
+
+**discord.js stays at `~14.27.0`.** From 14.29.0 on, a full reconnect (not a resume) emits `guildDelete` for every cached server that is missing from Discord's list, and `src/events/guildDelete.ts` then deletes all of that server's data. Before raising the range, make the handler confirm with Discord that the bot really left (for example `GET /guilds/:id`) before it deletes anything.
+
+Both holds also have an `allowedVersions` rule in `renovate.json`.
 
 ### Migrations
 In **dev** mode (`RELEASE=dev`), `synchronize: true` auto-syncs. In **prod**, `migrationsRun: true` runs pending migrations.
