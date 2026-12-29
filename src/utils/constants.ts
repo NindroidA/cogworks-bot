@@ -60,6 +60,19 @@ export const INTERVALS = {
 } as const;
 
 /**
+ * When to ask Discord again whether the bot really left a server, while it can't
+ * say: after 1 minute, 10 minutes, 1 hour, 6 hours and 24 hours, each counted from
+ * the previous check. The server's data is kept until Discord confirms.
+ */
+export const GUILD_LEAVE_RECHECK_DELAYS = [
+  60_000,
+  10 * 60 * 1000,
+  60 * 60 * 1000,
+  6 * 60 * 60 * 1000,
+  24 * 60 * 60 * 1000,
+] as const;
+
+/**
  * Rollout guards for the SLA + reminder checkers, which were never scheduled
  * in production before v3.16.6 — so their tables carry a backlog.
  */

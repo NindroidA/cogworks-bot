@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.5] - 2026-12-28
+
+A safety check before the bot deletes a server's data.
+
+### Fixed
+
+- **The bot double-checks with Discord before it deletes a server's data.**
+  When the bot leaves a server, it deletes everything it saved there. Until
+  now a single "you left" signal was enough. Newer versions of the library
+  the bot runs on can send that signal by mistake after a reconnect (the
+  version it uses today doesn't). The bot now deletes only once Discord
+  confirms, in two separate lookups, that it is no longer in the server. If
+  Discord can't say, the bot keeps the data and asks again for a little over
+  a day. After that, the bot's owner has to finish the cleanup. Removing the
+  bot still deletes your data automatically, normally within seconds.
+
 ## [3.17.4] - 2026-12-27
 
 Updates to three libraries the bot uses, two of them for security. Nothing

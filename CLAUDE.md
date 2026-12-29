@@ -310,7 +310,7 @@ src/typeorm/entities/
 ### Library versions held back
 **mysql2 stays at `~3.25.0`.** From 3.26.0 on, mysql2 won't fetch the server's public key over a connection without TLS. A `caching_sha2_password` user (the MySQL 8 default) then can't log in (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`). MySQL caches recent logins, so the deploy still looks healthy and the bot loses its database after the next MySQL restart. Before raising the range, choose how the bot logs in (`ssl`, `serverPublicKey` or `allowPublicKeyRetrieval` in the DataSource's `extra`) and test it right after a MySQL restart.
 
-**discord.js stays at `~14.27.0`.** From 14.29.0 on, a full reconnect (not a resume) emits `guildDelete` for every cached server that is missing from Discord's list, and `src/events/guildDelete.ts` then deletes all of that server's data. 14.28.x doesn't do this. Before going to 14.29 or later, make the handler confirm with Discord that the bot really left (for example `GET /guilds/:id`) before it deletes anything.
+**discord.js stays at `~14.27.0`.** From 14.29.0 on, a full reconnect (not a resume) emits `guildDelete` for every cached server that is missing from Discord's list, and drops it from `client.guilds.cache`. 14.28.x doesn't do this. `src/events/guildDelete.ts` no longer deletes data on that event alone (see GDPR Compliance), but two background jobs would still treat the server's channels as gone: ticket auto-close (`src/utils/ticket/autoClose.ts`) and event reminders (`src/utils/event/reminderChecker.ts`). Before going to 14.29 or later, make both skip a server that isn't in `client.guilds.cache`, as `src/utils/baitChannel/weeklySummary.ts` does.
 
 Both holds also have an `allowedVersions` rule in `renovate.json`.
 
@@ -425,7 +425,7 @@ src/
 │   ├── messageDelete.ts    # Thin wrapper: bait handleMessageDelete + cleanMessageRefs
 │   ├── roleDelete.ts       # Thin wrapper: cleanRoleRefs
 │   ├── threadDelete.ts     # Thin wrapper: cleanThreadRefs
-│   ├── guildDelete.ts      # GDPR: full data purge
+│   ├── guildDelete.ts      # GDPR: full data purge, once Discord confirms the bot left
 │   └── ...
 ├── lang/                   # en/*.json strings, derived Language type, fmt()
 ├── typeorm/
@@ -449,7 +449,7 @@ src/
 │   ├── interactions/       # guardHelper, confirmHelper, modalHelper (standardized patterns)
 │   ├── memory/             # threadHelpers (memory starter-message clamp, archived-thread tag edits)
 │   ├── monitoring/         # enhancedLogger, healthMonitor, healthServer, memoryWatchdog, errorReporter
-│   ├── offboarding/        # archiveCompiler, messageCleanup (for bot-reset)
+│   ├── offboarding/        # archiveCompiler, messageCleanup (for bot-reset), guildLeaveCheck (for guildDelete)
 │   ├── onboarding/         # onboarding flow helpers
 │   ├── reactionRole/       # menu + option persistence helpers
 │   ├── rules/              # rulesCache (invalidateRulesCache lives here — v3.1.6)
@@ -630,4 +630,9 @@ Every PR bumps `package.json`'s version: patch for fixes, docs and internal work
 ### GDPR Compliance
 - `/data-export` — Admin-only data export
 - `/bot-reset` — Factory reset with archive DM + command unregistration
-- Auto-deletion on guild leave via `guildDelete.ts`
+- Auto-deletion on guild leave via `guildDelete.ts`, after `confirmGuildLeft` (`utils/offboarding/guildLeaveCheck.ts`) returns `left`:
+  - The event alone isn't proof, and neither is one "Unknown Guild" reply. Both `GET /guilds/:id` and the bot's own server list (`GET /users/@me/guilds`) must say the bot is out.
+  - While Discord can't say, the data stays and the bot asks again after each of `GUILD_LEAVE_RECHECK_DELAYS` (1 min to 24 h). If Discord never confirms, `logError` asks for manual cleanup (it also reaches the error webhook).
+  - "Still a member" must hold for a second check, 1 minute later. The checks then end, the data stays, and the handler logs a warning.
+  - Waiting checks live in memory. If the bot restarts first, that server's data stays, as it does when the bot is removed while offline.
+  - Don't look a server up with `client.guilds.fetch` for this: it caches a server without channels, and a later re-invite then emits `guildAvailable` instead of `guildCreate`.

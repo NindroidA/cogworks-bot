@@ -2,24 +2,38 @@
  * Guild Delete Event Handler
  *
  * Handles the bot being removed from a guild/server.
- * GDPR Compliance: Deletes all guild data when bot is removed.
+ * GDPR Compliance: Deletes all guild data when bot is removed, once Discord confirms
+ * that the bot really left. The event alone isn't proof (see guildLeaveCheck.ts).
  */
 
 import type { Client, Guild } from 'discord.js';
 import { AppDataSource } from '../typeorm';
 import { BotStatus } from '../typeorm/entities/status';
-import { enhancedLogger, LogCategory } from '../utils';
+import { ErrorCategory, ErrorSeverity, enhancedLogger, LogCategory, logError } from '../utils';
 import { notifyGuildLeave } from '../utils/api/guildWebhook';
 import { deleteAllGuildData } from '../utils/database/guildQueries';
 import { invalidateBaitCaches } from '../utils/offboarding/guildCaches';
+import { confirmGuildLeft, type GuildLeaveOutcome } from '../utils/offboarding/guildLeaveCheck';
+
+/** Injectable seam for tests; production callers omit it. */
+export interface GuildDeleteDeps {
+  confirmGuildLeft: (guildId: string) => Promise<GuildLeaveOutcome>;
+  notifyGuildLeave: typeof notifyGuildLeave;
+}
 
 export default {
   name: 'guildDelete',
-  async execute(guild: Guild, client: Client) {
+  async execute(guild: Guild, client: Client, deps: GuildDeleteDeps = { confirmGuildLeft, notifyGuildLeave }) {
     try {
       const guildName = guild.name;
       const guildId = guild.id;
       const memberCount = guild.memberCount;
+
+      const outcome = await deps.confirmGuildLeft(guildId);
+      if (outcome !== 'left') {
+        logDataKept(guild, outcome);
+        return;
+      }
 
       enhancedLogger.guildEvent(`Left guild: ${guildName} (ID: ${guildId}) - Members: ${memberCount}`, guildId);
       enhancedLogger.info(`Starting GDPR-compliant data deletion for guild ${guildId}...`, LogCategory.DATABASE);
@@ -68,7 +82,7 @@ export default {
       // Notify API (fire-and-forget) — skip for dev guild
       if (guildId !== process.env.DEV_GUILD_ID) {
         // Intentional: fire-and-forget API notification
-        notifyGuildLeave(guildId).catch(() => {});
+        deps.notifyGuildLeave(guildId).catch(() => {});
       }
 
       // Log final bot statistics
@@ -90,3 +104,23 @@ export default {
     }
   },
 };
+
+/** Nothing was deleted: say why, and what is left to do. A superseded check has nothing to add. */
+function logDataKept(guild: Guild, outcome: Exclude<GuildLeaveOutcome, 'left'>): void {
+  if (outcome === 'member') {
+    enhancedLogger.warn(
+      `Kept all data for guild ${guild.name}: a leave event came in, but Discord says the bot is still a member`,
+      LogCategory.GUILD_LIFECYCLE,
+      { guildId: guild.id },
+    );
+  } else if (outcome === 'unknown') {
+    // logError also reaches the error webhook: the container's own logs are gone after the next deploy.
+    logError({
+      category: ErrorCategory.EXTERNAL_API,
+      severity: ErrorSeverity.HIGH,
+      message: `Kept all data for guild ${guild.name}: Discord never confirmed that the bot left. If it did, manual cleanup is required`,
+      error: undefined,
+      context: { guildId: guild.id },
+    });
+  }
+}
