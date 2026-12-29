@@ -13,7 +13,7 @@
         "typeorm": "^1.1.4",
       },
       "devDependencies": {
-        "@biomejs/biome": "^2.5.0",
+        "@biomejs/biome": "~2.5.0",
         "@types/node": "^22.20.8",
         "ts-node": "^10.9.2",
         "typescript": "^6.0.3",

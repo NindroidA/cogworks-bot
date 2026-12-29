@@ -1,0 +1,3 @@
+[install]
+# Renovate can't apply its 3-day rule when Bun rebuilds bun.lock, so Bun does it. In seconds.
+minimumReleaseAge = 259200

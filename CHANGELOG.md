@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.6] - 2026-12-28
+
+Behind the scenes only. Nothing changes in how the bot works.
+
+### Changed
+
+- **Library updates now get proposed automatically.** A tool called Renovate
+  opens a pull request when one of the bot's libraries has an update. It was
+  set up in September but couldn't read its settings, so it never proposed
+  anything. A person still merges each update.
+
 ## [3.17.5] - 2026-12-28
 
 A safety check before the bot deletes a server's data.
