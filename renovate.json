@@ -1,7 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>NindroidA/repo-ops:renovate-preset"],
+  "extends": ["github>NindroidA/renovate-config"],
+  "constraints": { "bun": "1.3.14" },
+  "lockFileMaintenance": { "automerge": false },
   "packageRules": [
+    {
+      "description": "Every merge restarts the bot and posts to Discord, so a person merges",
+      "matchPackageNames": ["*"],
+      "automerge": false
+    },
     {
       "description": "3.26 refuses a full caching_sha2_password login without TLS, so the bot would lose its database after a MySQL restart. Lift this once the connection uses TLS or a pinned server key",
       "matchPackageNames": ["mysql2"],
