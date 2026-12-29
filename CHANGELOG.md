@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.17.5] - 2026-12-27
+## [3.17.5] - 2026-12-28
 
 A safety check before the bot deletes a server's data.
 
@@ -20,6 +20,28 @@ A safety check before the bot deletes a server's data.
   Discord can't say, the bot keeps the data and asks again for a little over
   a day. After that, the bot's owner has to finish the cleanup. Removing the
   bot still deletes your data automatically, normally within seconds.
+
+## [3.17.4] - 2026-12-27
+
+Updates to three libraries the bot uses, two of them for security. Nothing
+changes in how the bot works.
+
+### Security
+
+- **mysql2 3.24.5 → 3.25.0.** The bot's database driver. The update fixes how
+  it escapes values on a database that runs with the `NO_BACKSLASH_ESCAPES`
+  setting, which could allow SQL injection
+  ([GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9),
+  high). MySQL doesn't use that setting by default.
+- **ws 8.22.0 → 8.23.4.** A WebSocket library that discord.js depends on. The
+  update fixes a bug that let the other side of a connection use up memory
+  ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
+  high). `bun audit` now finds no known vulnerabilities.
+
+### Changed
+
+- **TypeORM 1.1.1 → 1.1.4.** Bug fixes in the library the bot uses to save and
+  load its data.
 
 ## [3.17.3] - 2026-10-26
 

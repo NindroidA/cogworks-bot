@@ -1,4 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>NindroidA/repo-ops:renovate-preset"]
+  "extends": ["github>NindroidA/repo-ops:renovate-preset"],
+  "packageRules": [
+    {
+      "description": "3.26 refuses a full caching_sha2_password login without TLS, so the bot would lose its database after a MySQL restart. Lift this once the connection uses TLS or a pinned server key",
+      "matchPackageNames": ["mysql2"],
+      "allowedVersions": "<3.26"
+    },
+    {
+      "description": "14.29 reports a server that is missing from a full reconnect as left and drops it from the cache. Lift this once ticket auto-close and event reminders skip servers that aren't in client.guilds.cache",
+      "matchPackageNames": ["discord.js"],
+      "allowedVersions": "<14.29"
+    }
+  ]
 }
