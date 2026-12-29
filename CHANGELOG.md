@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.7] - 2026-12-28
+
+Behind the scenes only. Nothing changes in how the bot works.
+
+### Changed
+
+- **The bot's own settings now switch the automatic library updates on.** The
+  shared settings did that before, but they also reached projects that never
+  asked for it.
+
 ## [3.17.6] - 2026-12-28
 
 Behind the scenes only. Nothing changes in how the bot works.

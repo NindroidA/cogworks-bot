@@ -1,6 +1,6 @@
 {
   "contractVersion": "1",
-  "botVersion": "3.17.6",
+  "botVersion": "3.17.7",
   "features": {
     "keys": [
       "tickets",
