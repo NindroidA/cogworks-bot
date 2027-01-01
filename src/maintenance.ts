@@ -217,7 +217,7 @@ export async function startMaintenanceMode(): Promise<void> {
 
     await new Promise<void>(resolve => healthSrv.close(() => resolve()));
     await new Promise<void>(resolve => apiSrv.close(() => resolve()));
-    client.destroy();
+    void client.destroy();
     process.exit(0);
   }
 

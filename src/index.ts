@@ -519,7 +519,7 @@ async function gracefulShutdown(signal: string) {
   await enhancedLogger.flush();
 
   // dethrone the king
-  client.destroy();
+  void client.destroy();
   process.exit(0);
 }
 
