@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.8] - 2027-01-01
+
+Behind the scenes only. Nothing changes in how the bot works.
+
+### Security
+
+- **The bot runs on a newer Bun.** Bun is the program that runs the bot. The
+  old version had a flaw in how it unpacks compressed downloads
+  (CVE-2026-111497). The bot only downloads from Discord, MEE6 and its own
+  dashboard, so the risk was low. Version 1.4.5 has the fix.
+
+### Changed
+
+- **Smaller libraries are up to date.** This is the monthly refresh. The main
+  Discord and database libraries stay on the same versions.
+
 ## [3.17.7] - 2026-12-28
 
 Behind the scenes only. Nothing changes in how the bot works.

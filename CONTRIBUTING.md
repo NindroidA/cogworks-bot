@@ -61,7 +61,7 @@ See `CLAUDE.md` for the full developer guide.
 ## Pull Requests
 
 - Create a feature branch from `main`
-- Run the full gate and make sure every step passes (CI runs the same checks with Bun 1.3.14):
+- Run the full gate and make sure every step passes (CI runs the same checks with Bun 1.4.5):
   ```bash
   bun install --frozen-lockfile && bun run test && bun run check && bun run build && bun run build:contract && bun run check:contract && bun run check:changelog
   ```
